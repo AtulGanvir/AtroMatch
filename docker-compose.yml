@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: astromatch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: astromatch
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  astro:
+    build:
+      context: ./services/astro
+    environment:
+      ASTRO_ENV: ${ASTRO_ENV:-development}
+      ASTRO_API_KEY: ${ASTRO_API_KEY:?set ASTRO_API_KEY in .env}
+      EPHE_PATH: /srv/ephe
+    ports:
+      - "8077:8077"
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    depends_on:
+      - postgres
+      - redis
+      - astro
+    ports:
+      - "8088:8088"
+
+volumes:
+  postgres:
