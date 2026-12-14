@@ -1,0 +1,304 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  phoneE164    String    @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  status       String    @default("onboarding")
+  deletedAt    DateTime?
+  profile      Profile?
+  refreshTokens RefreshToken[]
+  sentLikes    Like[]    @relation("likes_sent")
+  receivedLikes Like[]   @relation("likes_received")
+  passes       Pass[]    @relation("passes_made")
+  blocksMade   Block[]   @relation("blocks_made")
+  blocksGot    Block[]   @relation("blocks_got")
+  reportsMade  Report[]  @relation("reports_made")
+  notifications Notification[]
+  devices      PushDevice[]
+  subscriptions Subscription[]
+  chemistry    ChemistryUnlock[]
+  drops        DailyDrop[]
+  events       AnalyticsEvent[]
+}
+
+model Profile {
+  userId              String   @id
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName         String?
+  gender              String?
+  showMe              String?
+  intent              String?
+  ageYears            Int?
+  nextAgeBumpOn       DateTime? @db.Date
+  birthCipher         Bytes?
+  timePrecision       String?
+  chartApproximate    Boolean  @default(false)
+  vibeTag             String?
+  vibeBlurb           String?
+  nakshatraIndex      Int?
+  pada                Int?
+  rashiIndex          Int?
+  moonLon             Float?
+  manglikStatus       String?
+  manglikEstimated    Boolean  @default(false)
+  verifiedAt          DateTime?
+  astrologyWeight     String   @default("balanced")
+  minCosmic           Int?
+  nadiDealbreaker     Boolean  @default(false)
+  manglikOptIn        Boolean  @default(false)
+  showVibe            Boolean  @default(true)
+  showMoonDetail      Boolean  @default(true)
+  hideReligion        Boolean  @default(true)
+  messagePolicy       String   @default("anyone")
+  readReceipts        Boolean  @default(false)
+  showPreview         Boolean  @default(true)
+  cityLabel           String?
+  timezone            String   @default("Asia/Kolkata")
+  lat                 Float?
+  lon                 Float?
+  maxDistanceKm       Int      @default(50)
+  ageMin              Int      @default(22)
+  ageMax              Int      @default(35)
+  heightCm            Int?
+  work                String?
+  education           String?
+  languages           String[] @default([])
+  diet                String?
+  drinking            String?
+  smoking             String?
+  religion            String?
+  dietDealbreaker     Boolean  @default(false)
+  drinkDealbreaker    Boolean  @default(false)
+  smokeDealbreaker    Boolean  @default(false)
+  religionDealbreaker Boolean  @default(false)
+  onlyVerified        Boolean  @default(false)
+  paused              Boolean  @default(false)
+  onboardingStep      String   @default("basics")
+  notifPicks          Boolean  @default(true)
+  notifLikes          Boolean  @default(true)
+  notifMatches        Boolean  @default(true)
+  notifMessages       Boolean  @default(true)
+  quietStart          String   @default("23:00")
+  quietEnd            String   @default("08:00")
+  birthEdits          Int      @default(0)
+  lastActiveAt        DateTime @default(now())
+  messagesReceived    Int      @default(0)
+  messagesReplied     Int      @default(0)
+  boostUntil          DateTime?
+  plusUntil           DateTime?
+  photos              Photo[]
+  prompts             Prompt[]
+}
+
+model Photo {
+  id          String   @id @default(uuid())
+  userId      String
+  profile     Profile  @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  storageKey  String
+  position    Int
+  width       Int
+  height      Int
+  moderation  String   @default("approved")
+  createdAt   DateTime @default(now())
+
+  @@index([userId, position])
+}
+
+model Prompt {
+  id       String  @id @default(uuid())
+  userId   String
+  profile  Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  promptKey String
+  answer   String
+  position Int
+
+  @@index([userId, position])
+}
+
+model OtpChallenge {
+  id         String    @id @default(uuid())
+  phoneE164  String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phoneE164, createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  fromId    String
+  toId      String
+  from      User     @relation("likes_sent", fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("likes_received", fields: [toId], references: [id], onDelete: Cascade)
+  photoId   String?
+  promptId  String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([fromId, toId])
+}
+
+model Pass {
+  fromId    String
+  toId      String
+  from      User     @relation("passes_made", fields: [fromId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([fromId, toId])
+}
+
+model Match {
+  id             String    @id @default(uuid())
+  userA          String
+  userB          String
+  createdAt      DateTime  @default(now())
+  expiresAt      DateTime
+  extended       Boolean   @default(false)
+  unmatchedAt    DateTime?
+  unmatchedBy    String?
+  firstMessageAt DateTime?
+  metA           String?
+  metB           String?
+  messages       Message[]
+
+  @@unique([userA, userB])
+  @@index([userA])
+  @@index([userB])
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([matchId, createdAt])
+}
+
+model Block {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("blocks_made", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("blocks_got", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+}
+
+model Report {
+  id           String    @id @default(uuid())
+  reporterId   String?
+  reporter     User?     @relation("reports_made", fields: [reporterId], references: [id], onDelete: SetNull)
+  targetId     String
+  messageId    String?
+  reason       String
+  detail       String?
+  status       String    @default("open")
+  createdAt    DateTime  @default(now())
+  reviewedAt   DateTime?
+  reviewerNote String?
+
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model PushDevice {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform  String
+  token     String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, token])
+}
+
+model Subscription {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId           String
+  provider         String
+  providerRef      String?
+  status           String
+  currentPeriodEnd DateTime
+  createdAt        DateTime @default(now())
+}
+
+model ChemistryUnlock {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId   String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, matchId])
+}
+
+model DailyDrop {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dropDate     String
+  candidateIds String[]
+  standoutIds  String[]
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, dropDate])
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name      String
+  props     Json
+  createdAt DateTime @default(now())
+
+  @@index([name, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  subjectId String?
+  meta      Json?
+  createdAt DateTime @default(now())
+}

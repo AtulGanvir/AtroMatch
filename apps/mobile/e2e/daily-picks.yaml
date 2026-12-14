@@ -1,0 +1,5 @@
+appId: com.placeholder.astromatch
+---
+- launchApp
+- assertVisible: "Today"
+- assertVisible: "Cosmic Match"

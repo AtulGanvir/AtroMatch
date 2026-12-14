@@ -1,0 +1,6 @@
+appId: com.placeholder.astromatch
+---
+- launchApp
+- assertVisible: "Dating, with a little help from the stars."
+- tapOn: "Continue with phone"
+- assertVisible: "Your number"
