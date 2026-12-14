@@ -1,0 +1,14 @@
+{
+  "$comment": "Single source of truth for the product name and identifiers. The name is a WORKING NAME and will change (see docs/product/naming.md). Never hardcode the name anywhere else: mobile, API, emails, store metadata and docs-generated strings must read from here (mobile via app.config.ts, API via env/config module).",
+  "appName": "Astro Match",
+  "appNameShort": "Astro Match",
+  "scoreName": "Cosmic Match",
+  "vibeTagLabel": "Vibe tag",
+  "bundleIdIos": "com.placeholder.astromatch",
+  "applicationIdAndroid": "com.placeholder.astromatch",
+  "urlScheme": "astromatch",
+  "supportEmail": "support@placeholder.example",
+  "defaultLocale": "en-IN",
+  "launchCity": "Bengaluru",
+  "dailyPicksDropLocalTime": "19:00"
+}
